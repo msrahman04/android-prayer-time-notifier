@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import com.msrahman.notificationtestapp.data.model.PrayerDay
 import com.msrahman.notificationtestapp.data.repository.PrayerRepository
+import com.msrahman.notificationtestapp.data.repository.PrayerPreferences
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -15,6 +16,7 @@ class PrayerNotificationManager(private val context: Context) {
 
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     private val repository = PrayerRepository(context)
+    private val preferences = PrayerPreferences(context)
     private var notificationId = 1000
 
     companion object {
@@ -26,39 +28,44 @@ class PrayerNotificationManager(private val context: Context) {
             // Create notification channel
             NotificationHelper.createNotificationChannel(context)
 
-            // Cancel existing alarms
+            // Cancel existing notifications
             cancelAllNotifications()
 
-            // Reset notification ID
+            // Reset ID
             notificationId = 1000
 
-            // Load prayer times from JSON
+            // Load prayer times
             val prayerDays = repository.loadPrayerTimes()
 
             if (prayerDays.isEmpty()) {
                 return Result.failure(Exception("No prayer times found in JSON"))
             }
 
-            var scheduledCount = 0
+            var notificationCount = 0
+
+            // Check if notifications are globally enabled
+            val notificationsEnabled = preferences.areNotificationsEnabled()
 
             // Schedule notifications for each day
-            for (prayerDay in prayerDays) {
-                val prayers = prayerDay.getPrayers()
+            if (notificationsEnabled) {
+                for (prayerDay in prayerDays) {
+                    val prayers = prayerDay.getPrayers()
 
-                for ((prayerName, prayerTime) in prayers) {
-                    val dateTime = parseDateTime(prayerDay.date, prayerTime)
+                    for ((prayerName, prayerTime) in prayers) {
+                        val dateTime = parseDateTime(prayerDay.date, prayerTime)
 
-                    // Only schedule future notifications
-                    if (dateTime.after(Date())) {
-                        scheduleNotification(prayerName, dateTime, notificationId)
-                        scheduledCount++
-                        notificationId++
+                        // Only schedule future notifications
+                        if (dateTime.after(Date())) {
+                            scheduleNotification(prayerName, dateTime, notificationId)
+                            notificationCount++
+                            notificationId++
+                        }
                     }
                 }
             }
 
-            Log.d(TAG, "Successfully scheduled $scheduledCount notifications for ${prayerDays.size} days")
-            Result.success(scheduledCount)
+            Log.d(TAG, "Successfully scheduled $notificationCount prayer notifications")
+            Result.success(notificationCount)
 
         } catch (e: Exception) {
             Log.e(TAG, "Error scheduling notifications", e)
@@ -96,12 +103,12 @@ class PrayerNotificationManager(private val context: Context) {
             )
         }
 
-        Log.d(TAG, "Scheduled $prayerName for ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(dateTime)}")
+        Log.d(TAG, "Scheduled notification for $prayerName at ${formatDate(dateTime)}")
     }
 
     fun cancelAllNotifications() {
-        // Cancel all alarms from 1000 to 2000 (max possible)
-        for (i in 1000..2000) {
+        // Cancel notifications from 1000 to 1999
+        for (i in 1000..1999) {
             val intent = Intent(context, PrayerAlarmReceiver::class.java)
             val pendingIntent = PendingIntent.getBroadcast(
                 context,
@@ -120,5 +127,9 @@ class PrayerNotificationManager(private val context: Context) {
         val dateTimeString = "$date $time"
         val format = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
         return format.parse(dateTimeString) ?: Date()
+    }
+
+    private fun formatDate(date: Date): String {
+        return SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(date)
     }
 }
