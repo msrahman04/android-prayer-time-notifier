@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.msrahman.notificationtestapp.notification.AlarmHelper
 import com.msrahman.notificationtestapp.notification.PrayerNotificationManager
 import com.msrahman.notificationtestapp.notification.PrayerAlarmManager
 import kotlinx.coroutines.Dispatchers
@@ -251,6 +252,34 @@ fun PrayerSchedulerScreen() {
                         }
                     }
                 }
+            }
+
+            // Add this button after the "Cancel All Reminders" OutlinedButton
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+// Test Alarm Button (for debugging)
+            Button(
+                onClick = {
+                    // Test the alarm immediately
+                    AlarmHelper.showAlarm(context, "Fajr", 9999)
+                    statusMessage = "🔊 Test alarm triggered! Check if sound is playing..."
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiary
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.VolumeUp,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("🔊 TEST ALARM NOW", fontSize = 16.sp)
             }
 
             Spacer(modifier = Modifier.height(32.dp))
